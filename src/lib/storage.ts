@@ -1,5 +1,16 @@
-import type { AppState } from '../types'
+import type { AppState, LiveLine } from '../types'
 import { createSeed, defaultRoles } from './seed'
+
+export function isDemoLine(line: Pick<LiveLine, 'isDemo' | 'isSample'>): boolean {
+  return line.isDemo === true || line.isSample === true
+}
+
+function normalizeLines(lines: LiveLine[] | undefined): LiveLine[] {
+  return (lines ?? []).map((line) => {
+    const demo = isDemoLine(line)
+    return demo ? { ...line, isDemo: true, isSample: true } : line
+  })
+}
 
 export const STORAGE_KEY = 'jiecha.v1'
 
@@ -23,6 +34,7 @@ export function loadState(): AppState {
       lists: parsed.lists ?? [],
       dumps: parsed.dumps ?? [],
       rules: parsed.rules ?? [],
+      lines: normalizeLines(parsed.lines),
     }
   } catch {
     return createSeed()
@@ -46,5 +58,6 @@ export function parseImport(text: string): AppState {
     ...createSeed(),
     ...parsed,
     roles: parsed.roles?.length ? parsed.roles : defaultRoles(),
+    lines: normalizeLines(parsed.lines),
   }
 }

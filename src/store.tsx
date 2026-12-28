@@ -10,7 +10,7 @@ import {
 import { copyText } from './lib/clipboard'
 import { uid } from './lib/id'
 import { createSeed, emptyState } from './lib/seed'
-import { loadState, saveState } from './lib/storage'
+import { isDemoLine, loadState, saveState } from './lib/storage'
 import type {
   AppState,
   CoolHours,
@@ -186,7 +186,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         patch((prev) => ({
           ...prev,
           samplesCleared: true,
-          lines: prev.lines.filter((line) => !line.isSample),
+          lines: prev.lines.filter((line) => !isDemoLine(line)),
         })),
       resetSamples: () =>
         patch((prev) => ({

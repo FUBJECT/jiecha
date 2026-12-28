@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { getSpeechCtor, speechSupported } from '../lib/speech'
 import { buildAiBrief, buildReminderText, destLabel, triageText } from '../lib/triage'
 import { destActionLabel, useStore } from '../store'
@@ -20,6 +20,7 @@ export function DumpPage() {
   const [raw, setRaw] = useState('')
   const [current, setCurrent] = useState<DumpRecord | null>(null)
   const [listening, setListening] = useState(false)
+  const resultRef = useRef<HTMLDivElement>(null)
   const canSpeak = useMemo(() => speechSupported(), [])
   const activeLines = state.lines.filter((line) => line.status === 'active')
 
@@ -67,6 +68,15 @@ export function DumpPage() {
     ? state.dumps.find((dump) => dump.id === current.id) ?? current
     : null
 
+  useEffect(() => {
+    if (!liveCurrent) return
+    if (!window.matchMedia('(max-width: 899px)').matches) return
+    const frame = window.requestAnimationFrame(() => {
+      resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [current?.id])
+
   return (
     <div className="stack">
       <div className="card stack">
@@ -94,7 +104,7 @@ export function DumpPage() {
       </div>
 
       {liveCurrent ? (
-        <div className="stack" data-testid="triage-result">
+        <div className="stack triage-result" data-testid="triage-result" ref={resultRef}>
           <div className="btn-row">
             <button
               className="btn"

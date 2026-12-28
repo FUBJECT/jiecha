@@ -49,6 +49,20 @@ body,
   overflow-x: hidden;
 }
 
+body,
+.card,
+.drawer,
+.dialog,
+.rule-text {
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-break: strict;
+}
+
+.triage-result {
+  scroll-margin-top: 12px;
+}
+
 html,
 body {
   margin: 0;
@@ -401,7 +415,7 @@ h3,
   }
 
   .main-col {
-    padding-bottom: calc(var(--tab-h) + var(--safe-bottom) + 36px);
+    padding-bottom: calc(var(--tab-h) + var(--safe-bottom) + 120px);
   }
 }
 

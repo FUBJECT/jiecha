@@ -67,29 +67,33 @@ export function stripFillers(text: string): string {
   return next.replace(/[，,]{2,}/g, '，').replace(/\s+/g, ' ').trim()
 }
 
+const SPLIT_MARKERS = ['还有就是', '另外就是', '再就是', '顺便', '另外', '还有', '以及', '对了', '同时']
+
+function splitByMarkers(text: string): string[] {
+  let parts = [text]
+  for (const marker of SPLIT_MARKERS) {
+    parts = parts.flatMap((part) => part.split(marker))
+  }
+  return parts
+}
+
 export function splitPoints(text: string): string[] {
-  const cleaned = stripFillers(text)
-  if (!cleaned) return []
-  const rough = cleaned
-    .split(/[。！？!?\n；;]+/)
+  const raw = text.replace(/\r/g, '\n').trim()
+  if (!raw) return []
+  const sentences = raw
+    .split(/[。！？!?；;\n]+/)
     .map((part) => part.trim())
     .filter(Boolean)
   const points: string[] = []
-  for (const part of rough) {
-    if (part.length > 42 && /[，,]/.test(part)) {
-      const bits = part
-        .split(/[，,]/)
-        .map((bit) => stripFillers(bit))
-        .filter((bit) => bit.length >= 2)
-      if (bits.length > 1) {
-        points.push(...bits)
-        continue
-      }
+  for (const sentence of sentences) {
+    for (const piece of splitByMarkers(sentence)) {
+      const tidy = stripFillers(piece.replace(/^[，,\s]+|[，,\s]+$/g, ''))
+      if (tidy.length >= 2) points.push(tidy)
     }
-    const tidy = stripFillers(part)
-    if (tidy) points.push(tidy)
   }
-  return points.length ? points : [cleaned]
+  if (points.length) return points
+  const fallback = stripFillers(raw)
+  return fallback ? [fallback] : []
 }
 
 function hit(text: string, keys: string[]): boolean {

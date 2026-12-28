@@ -131,6 +131,19 @@ export function Toast() {
   )
 }
 
+function useEscapeClose(onClose: () => void) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+}
+
 export function Modal({
   title,
   children,
@@ -140,6 +153,7 @@ export function Modal({
   children: ReactNode
   onClose: () => void
 }) {
+  useEscapeClose(onClose)
   return (
     <div className="overlay" onClick={onClose}>
       <div className="dialog" onClick={(event) => event.stopPropagation()} role="dialog" aria-label={title}>
@@ -158,6 +172,7 @@ export function Modal({
 export function RulesDrawer({ onClose }: { onClose: () => void }) {
   const { state, addRule, removeRule } = useStore()
   const [text, setText] = useState('')
+  useEscapeClose(onClose)
   return (
     <>
       <div className="overlay" onClick={onClose} />
@@ -192,7 +207,7 @@ export function RulesDrawer({ onClose }: { onClose: () => void }) {
           </button>
           {state.rules.map((rule) => (
             <div key={rule.id} className="card">
-              <p style={{ margin: 0 }}>{rule.text}</p>
+              <p className="rule-text" style={{ margin: 0 }}>{rule.text}</p>
               {rule.fromLineTitle ? (
                 <p className="muted small">来自「{rule.fromLineTitle}」</p>
               ) : null}

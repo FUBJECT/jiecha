@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Modal } from '../components/Shell'
 import { buildRelayPack } from '../lib/relay'
 import { formatClock, pauseLabel } from '../lib/time'
+import { isDemoLine } from '../lib/storage'
 import { useStore } from '../store'
 
 const emptyForm = {
@@ -25,7 +26,7 @@ export function HomePage() {
   } = useStore()
   const active = state.lines.filter((line) => line.status === 'active')
   const archived = state.lines.filter((line) => line.status === 'archived')
-  const samplesLeft = active.some((line) => line.isSample)
+  const demoCount = active.filter((line) => isDemoLine(line)).length
   const [creating, setCreating] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [advanceId, setAdvanceId] = useState<string | null>(null)
@@ -77,10 +78,10 @@ export function HomePage() {
         </div>
       ) : null}
 
-      {samplesLeft ? (
-        <div className="banner" style={{ background: 'var(--accent-soft)' }}>
+      {demoCount > 0 ? (
+        <div className="banner" style={{ background: 'var(--accent-soft)' }} data-testid="demo-banner">
           <div className="line-meta">
-            <span>这是 3 条示范活线，可直接改，也可一键清空。</span>
+            <span>当前还保留 {demoCount} 条示范活线，可直接改，也可一键清空示例</span>
             <button className="btn" onClick={clearSamples} data-testid="clear-samples">
               清空示例
             </button>

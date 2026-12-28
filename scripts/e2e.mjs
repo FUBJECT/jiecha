@@ -277,8 +277,83 @@ async function runViewport(browser, viewport, tag) {
   await page.keyboard.press('Control+K')
   await page.getByTestId('palette-input').waitFor()
   record(`${tag} 快捷面板可打开`, true)
-  await page.keyboard.press('Escape').catch(() => undefined)
-  await page.getByRole('button', { name: '关闭' }).click()
+  await page.keyboard.press('Escape')
+  await page.getByTestId('palette-input').waitFor({ state: 'hidden' })
+  record(`${tag} 快捷面板可按 Esc 关闭`, true)
+
+  await resetApp(page)
+  await page.goto(`${BASE}/#/dump`, { waitUntil: 'networkidle' })
+  const splitSentence = '嗯然后就是我刚在 X 上看到一个新模型好想试试做一个小玩具，顺便还要记得给个人站换一下案例文案'
+  await page.getByTestId('dump-input').fill(splitSentence)
+  await page.getByTestId('triage-btn').click()
+  await page.getByTestId('triage-result').waitFor()
+  const splitCards = page.locator('[data-testid="triage-result"] [data-testid^="point-"]')
+  const splitCount = await splitCards.count()
+  const firstText = (await splitCards.nth(0).getByTestId('clean-point').textContent()) || ''
+  const secondText = splitCount > 1 ? ((await splitCards.nth(1).getByTestId('clean-point').textContent()) || '') : ''
+  const firstDest = splitCount > 0 ? await splitCards.nth(0).getAttribute('data-testid') : ''
+  const secondDest = splitCount > 1 ? await splitCards.nth(1).getAttribute('data-testid') : ''
+  record(`${tag} 42字口喷拆成2条`, splitCount === 2, `${splitCount} | ${firstText} || ${secondText}`)
+  record(`${tag} 第一条是冲动新坑`, firstDest === 'point-cool' && firstText.includes('新模型') && !firstText.includes('顺便'), firstDest || '')
+  const secondOk =
+    (secondDest === 'point-line' || secondDest === 'point-do') &&
+    secondText.includes('案例文案') &&
+    !secondText.includes('新模型')
+  record(`${tag} 第二条独立分诊`, secondOk, `${secondDest} | ${secondText}`)
+  if (secondDest === 'point-line') {
+    const selected = await splitCards.nth(1).locator('select').inputValue()
+    const selectedTitle = await splitCards.nth(1).locator('select option:checked').textContent()
+    record(`${tag} 第二条挂到作品集活线`, Boolean(selected && selectedTitle && selectedTitle.includes('个人作品集')), selectedTitle || '')
+  }
+  await shot(page, `${tag}_dump_split.png`)
+
+  if (viewport.width <= 430) {
+    const tab = page.locator('.bottom-tabs')
+    const firstCard = splitCards.nth(0)
+    const firstBtn = firstCard.getByTestId('apply-point')
+    let cardBox = null
+    let btnBox = null
+    let tabBox = null
+    for (let i = 0; i < 20; i += 1) {
+      cardBox = await firstCard.boundingBox()
+      btnBox = await firstBtn.boundingBox()
+      tabBox = await tab.boundingBox()
+      if (cardBox && btnBox && tabBox && cardBox.y + cardBox.height < tabBox.y && btnBox.y + btnBox.height < tabBox.y) break
+      await page.waitForTimeout(100)
+    }
+    const cardClear = Boolean(cardBox && tabBox && cardBox.y + cardBox.height < tabBox.y)
+    const btnClear = Boolean(btnBox && tabBox && btnBox.y + btnBox.height < tabBox.y)
+    record(`${tag} 第一张结果卡片完整露出`, cardClear, JSON.stringify({ cardBox, tabBox }))
+    record(`${tag} 第一张主按钮完整露出`, btnClear, JSON.stringify({ btnBox, tabBox }))
+    await shot(page, `${tag}_dump_scrolled.png`)
+  }
+
+  await page.goto(`${BASE}/#/`, { waitUntil: 'networkidle' })
+  await page.getByTestId('new-line').click()
+  await page.getByTestId('line-title').fill('我自己新建的活线')
+  await page.getByTestId('line-stop').fill('刚写下第一句现状。')
+  await page.getByTestId('line-bottom').fill('只推进这一条。')
+  await page.getByTestId('line-micro').fill('先打开草稿写标题。')
+  await page.getByTestId('save-line').click()
+  await page.getByTestId('save-line').waitFor({ state: 'hidden' })
+  const bannerAfterCreate = (await page.getByTestId('demo-banner').textContent()) || ''
+  record(`${tag} 示范提示显示剩余条数`, bannerAfterCreate.includes('当前还保留 3 条示范活线'), bannerAfterCreate)
+  await page.getByTestId('clear-samples').click()
+  const userKept = await page.getByText('我自己新建的活线').count()
+  const demoGone = (await page.getByText('个人作品集与简历打磨').count()) === 0
+  const bannerGone = (await page.getByTestId('demo-banner').count()) === 0
+  record(`${tag} 清空示例只删示范线`, userKept > 0 && demoGone && bannerGone, JSON.stringify({ userKept, demoGone, bannerGone }))
+
+  await page.getByTestId('open-rules').click()
+  await page.getByTestId('rules-drawer').waitFor()
+  const wrap = await page.locator('.rule-text').first().evaluate((el) => {
+    const style = getComputedStyle(el)
+    return { wordBreak: style.wordBreak, overflowWrap: style.overflowWrap, lineBreak: style.lineBreak }
+  })
+  record(`${tag} 硬规矩中文换行自然`, wrap.wordBreak !== 'break-all' && wrap.wordBreak === 'normal', JSON.stringify(wrap))
+  await page.keyboard.press('Escape')
+  await page.getByTestId('rules-drawer').waitFor({ state: 'hidden' })
+  record(`${tag} 硬规矩抽屉可按 Esc 关闭`, true)
 
   await page.goto(`${BASE}/manifest.json`)
   const manifest = await page.textContent('body')

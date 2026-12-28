@@ -20,6 +20,7 @@ function line(
     createdAt: updatedAt - DAY,
     status: 'active',
     isSample: true,
+    isDemo: true,
     timeline: [
       {
         at: updatedAt,

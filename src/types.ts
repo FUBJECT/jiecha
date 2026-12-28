@@ -24,6 +24,7 @@ export interface LiveLine {
   status: 'active' | 'archived'
   timeline: TimelineEntry[]
   isSample?: boolean
+  isDemo?: boolean
 }
 
 export interface HardRule {
